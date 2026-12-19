@@ -3,7 +3,7 @@ from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain_core.tools import tool
 from db import query_busses
-from langgraph.checkpoint import InMemorySaver
+from langgraph.checkpoint.memory import InMemorySaver
 load_dotenv()
 
 @tool

@@ -18,7 +18,7 @@ TELEGRAM_API = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}"
 app = FastAPI()
 user_requests = defaultdict(list)
 
-def is_rate_limited(user_id: int, limit: int = 5, window_sec: int = 60) -> bool:
+def is_rate_limited(user_id: int, limit: int = 10, window_sec: int = 60) -> bool:
     now = time.time()
     user_requests[user_id] = [t for t in user_requests[user_id] if now - t < window_sec]
     if len(user_requests[user_id]) >= limit:
@@ -63,6 +63,6 @@ async def telegram_webhook(
         return {"ok": True}
 
     # 4. Run agent and reply
-    reply = ask_bus_bot(text)
+    reply = ask_bus_bot(text,user_id)
     await send_telegram_message(chat_id, reply)
     return {"ok": True}

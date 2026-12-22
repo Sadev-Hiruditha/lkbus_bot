@@ -27,8 +27,15 @@ def is_rate_limited(user_id: int, limit: int = 10, window_sec: int = 60) -> bool
     return False
 
 async def send_telegram_message(chat_id: int, text: str):
-    async with httpx.AsyncClient() as client:
-        await client.post(f"{TELEGRAM_API}/sendMessage", json={"chat_id": chat_id, "text": text})
+    if not text or not text.strip():
+        text = "Sorry, I couldn't generate a response. Please try again."
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        resp = await client.post(
+            f"{TELEGRAM_API}/sendMessage",
+            json={"chat_id": chat_id, "text": text},
+        )
+        if resp.status_code != 200:
+            print("TELEGRAM ERROR:", resp.status_code, resp.text, flush=True)
 
 @app.get("/")
 def health_check():
@@ -63,6 +70,11 @@ async def telegram_webhook(
         return {"ok": True}
 
     # 4. Run agent and reply
-    reply = ask_bus_bot(text,user_id)
+    try:
+        reply = ask_bus_bot(text,user_id)
+        print("AGENT REPLY:", repr(reply[:100]), flush=True)
+    except Exception as e:
+        print("BOT ERROR:", repr(e), flush=True)
+        reply = "Sorry, something went wrong. Please try again."
     await send_telegram_message(chat_id, reply)
     return {"ok": True}

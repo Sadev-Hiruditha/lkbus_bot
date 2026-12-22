@@ -2,7 +2,7 @@ import re
 from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain_core.tools import tool
-from db import query_busses
+from db import query_buses
 from langgraph.checkpoint.memory import InMemorySaver
 from datetime import datetime, timedelta, timezone
 load_dotenv()
@@ -19,7 +19,7 @@ def search_bus_schedule(origin: str, destination: str, after_time: str = "00:00"
     if not re.match(r"^\d{2}:\d{2}$", after_time):
         after_time = "00:00"
 
-    results = query_busses(origin, destination, after_time)
+    results = query_buses(origin, destination, after_time)
     if not results:
         return "NO_BUSES_FOUND"
     return str(results)

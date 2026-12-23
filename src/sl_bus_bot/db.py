@@ -1,3 +1,5 @@
+import difflib
+from functools import lru_cache
 from pathlib import Path
 import sqlite3
 from sl_bus_bot.config import DB_PATH
@@ -33,6 +35,26 @@ def init_db(db_path: Path | str = DB_PATH) -> None:
     cur.execute("CREATE INDEX IF NOT EXISTS idx_stop_trip_order ON stop_times(trip_code, stop_order)")
     conn.commit()
     conn.close()
+    get_all_stops.cache_clear()
+
+
+@lru_cache(maxsize=4)
+def get_all_stops(db_path: str) -> list[str]:
+    conn = sqlite3.connect(db_path)
+    rows = conn.execute("SELECT DISTINCT stop_name FROM stop_times").fetchall()
+    conn.close()
+    return [row[0] for row in rows if row[0]]
+
+def resolve_stop_name(name: str, db_path: Path | str = DB_PATH) -> str:
+    cleaned = name.strip()
+    lower = cleaned.lower()
+
+    stop_map = {s.lower(): s for s in get_all_stops(str(db_path))}
+    if lower in stop_map:
+        return stop_map[lower]
+
+    matches = difflib.get_close_matches(lower, stop_map.keys(), n=1, cutoff=0.75)
+    return stop_map[matches[0]] if matches else cleaned
 
 
 def query_buses(
@@ -41,6 +63,9 @@ def query_buses(
     after_time: str = "00:00",
     db_path: Path | str = DB_PATH,
 ) -> list[dict]:
+    resolved_origin = resolve_stop_name(origin, db_path)
+    resolved_destination = resolve_stop_name(destination, db_path)
+
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     cur = conn.cursor()
@@ -66,7 +91,7 @@ def query_buses(
         ORDER BY s1.departure_time ASC
         LIMIT 5
         """,
-        (origin.strip(), destination.strip(), after_time.strip()),
+        (resolved_origin, resolved_destination, after_time.strip()),
     )
     rows = [dict(row) for row in cur.fetchall()]
     conn.close()

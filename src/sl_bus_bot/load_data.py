@@ -1,10 +1,16 @@
 import csv
+from pathlib import Path
 import sqlite3
-from db import DB_PATH, init_db
+from sl_bus_bot.config import DB_PATH, SCHEDULES_CSV
+from sl_bus_bot.db import init_db
 
-def load_csv(csv_file: str = "schedules.csv"):
-    init_db()
-    conn = sqlite3.connect(DB_PATH)
+
+def load_csv(
+    csv_file: Path | str = SCHEDULES_CSV,
+    db_path: Path | str = DB_PATH,
+) -> tuple[int, int]:
+    init_db(db_path)
+    conn = sqlite3.connect(db_path)
     cur = conn.cursor()
 
     trips_rows = []
@@ -45,8 +51,11 @@ def load_csv(csv_file: str = "schedules.csv"):
         stop_rows,
     )
     conn.commit()
-    print(f"Loaded {len(stop_rows)} stop entries across {len(set(r[0] for r in trips_rows))} trips.")
+    unique_trips = len({r[0] for r in trips_rows})
+    print(f"Loaded {len(stop_rows)} stop entries across {unique_trips} trips.")
     conn.close()
+    return len(stop_rows), unique_trips
+
 
 if __name__ == "__main__":
     load_csv()

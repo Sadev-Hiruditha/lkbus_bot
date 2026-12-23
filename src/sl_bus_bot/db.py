@@ -1,9 +1,12 @@
+from pathlib import Path
 import sqlite3
+from sl_bus_bot.config import DB_PATH
 
-DB_PATH = "busses.db"
 
-def init_db():
-    conn = sqlite3.connect(DB_PATH)
+def init_db(db_path: Path | str = DB_PATH) -> None:
+    path = Path(db_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(path)
     cur = conn.cursor()
     cur.execute("""
         CREATE TABLE IF NOT EXISTS trips (
@@ -32,8 +35,13 @@ def init_db():
     conn.close()
 
 
-def query_buses(origin: str, destination: str, after_time: str = "00:00") -> list[dict]:
-    conn = sqlite3.connect(DB_PATH)
+def query_buses(
+    origin: str,
+    destination: str,
+    after_time: str = "00:00",
+    db_path: Path | str = DB_PATH,
+) -> list[dict]:
+    conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     cur = conn.cursor()
     cur.execute(

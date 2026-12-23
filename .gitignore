@@ -6,9 +6,9 @@ dist/
 wheels/
 *.egg-info
 
-# Virtual environments
-.venv
-.env
+# Virtual environments & secrets
 .venv/
-__pycache__/
+.env
+
+# Generated database files
 *.db

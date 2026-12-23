@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from sl-bus-bot!")
+"""SL Bus Time Bot package."""
